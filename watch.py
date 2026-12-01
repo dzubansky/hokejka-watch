@@ -65,25 +65,41 @@ def open_days(year: int, month: int) -> list[int]:
     return sorted({int(d) for d in days})
 
 
+class LayoutChanged(RuntimeError):
+    """Web vrátil niečo, čomu program nerozumie – treba skontrolovať parsovanie."""
+
+
 def day_terms(year: int, month: int, day: int) -> list[dict]:
     h = post({"action": "get_event_calendar_available_terms",
               "event_id": EVENT_ID, "month": month, "year": year, "day": day})
+    where = f"{day}.{month}.{year}"
+    if "possible-times-wrapper" not in h:
+        raise LayoutChanged(f"Odpoveď pre {where} neobsahuje zoznam termínov")
     blocks = re.split(r'<div class="ticket-combined-term', h)[1:]
     terms = []
     for b in blocks:
         # názov termínu je v <label>, čas v .no-wrap
         label = re.search(r"<label.*?</label>", b, re.S)
         tm = re.search(r'class="no-wrap"[^>]*>(.*?)</div>', b, re.S)
-        name_full = text(label.group(0)) if label else text(b)
-        sold_out = "Vypredané" in name_full
-        name = name_full.replace("Vypredané", "").strip(" .")
-        time_s = re.sub(r"\s*-\s*", "–", text(tm.group(1))) if tm else "?"
-        tid = re.search(r'data-term-id="(\d+)"', b)
+        if not label or not tm:
+            raise LayoutChanged(f"Termín {where}: chýba názov alebo čas")
+        # štítky stavu (napr. červené "Vypredané") nie sú súčasťou názvu
+        label_html = re.sub(r'<span[^>]*class="[^"]*\blabel\b[^"]*"[^>]*>.*?</span>', " ",
+                            label.group(0), flags=re.S)
+        name = text(label_html).replace("Vypredané", "").strip(" .")
+        time_s = re.sub(r"\s*-\s*", "–", text(tm.group(1)))
+        if not name or not re.fullmatch(r"\d{1,2}:\d{2}–\d{1,2}:\d{2}", time_s):
+            raise LayoutChanged(f"Termín {where}: nečitateľný názov/čas ({name!r}, {time_s!r})")
+        # Voľný termín sa dá vybrať (má radio button s term-id); vypredaný nie.
+        # Nezávisí to od textu štítku ("Vypredané"), takže zmena formulácie nevadí.
+        radio = re.search(r'<input[^>]*js-event-repeating-term[^>]*>', b) or \
+            re.search(r'<input[^>]*data-term-id[^>]*>', b)
+        tid = re.search(r'data-term-id="(\d+)"', radio.group(0)) if radio else None
         terms.append({
             "date": f"{year:04d}-{month:02d}-{day:02d}",
             "time": time_s,
             "name": name,
-            "sold_out": sold_out,
+            "sold_out": radio is None,
             "term_id": tid.group(1) if tid else None,
         })
     return terms
@@ -94,11 +110,15 @@ def scan() -> dict:
     end = today + dt.timedelta(days=DAYS_AHEAD)
     y, m = today.year, today.month
     found = {}
+    days_checked = blocks_total = 0
     while (y, m) <= (end.year, end.month):
         for d in open_days(y, m):
             if not today <= dt.date(y, m, d) <= end:
                 continue
-            for t in day_terms(y, m, d):
+            terms = day_terms(y, m, d)
+            days_checked += 1
+            blocks_total += len(terms)
+            for t in terms:
                 if NAME_FILTER.lower() in t["name"].lower():
                     key = f'{t["date"]} {t["time"]} {t["name"]}'
                     found[key] = t
@@ -106,6 +126,8 @@ def scan() -> dict:
         m += 1
         if m > 12:
             y, m = y + 1, 1
+    if days_checked and not blocks_total:
+        raise LayoutChanged(f"{days_checked} otvorených dní, ale nenašiel sa ani jeden termín")
     return found
 
 
@@ -151,19 +173,27 @@ def channel_configured() -> bool:
         os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")))
 
 
-def main():
+FAIL_ALERT_AFTER = int(os.environ.get("FAIL_ALERT_AFTER", "6"))  # 6 × 5 min = 30 min
+
+
+def load_state() -> dict:
+    if not STATE_FILE.exists():
+        return {}
+    return json.loads(STATE_FILE.read_text())
+
+
+def save_state(state: dict):
+    STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+
+
+def check(state: dict) -> dict:
     current = scan()
     print(f"Nájdených termínov '{NAME_FILTER}': {len(current)}")
     for t in sorted(current.values(), key=lambda t: (t["date"], t["time"])):
         print("  ", human(t))
 
-    if not channel_configured():
-        print("Nie je nastavený žiadny kanál (NTFY_TOPIC / Telegram) – stav neukladám.")
-        return
-
-    first_run = not STATE_FILE.exists()
-    old = {} if first_run else json.loads(STATE_FILE.read_text()).get("terms", {})
-
+    first_run = "terms" not in state
+    old = state.get("terms", {})
     new_terms = [t for k, t in current.items() if k not in old]
     freed = [t for k, t in current.items()
              if k in old and old[k]["sold_out"] and not t["sold_out"]]
@@ -179,15 +209,45 @@ def main():
             new_terms.sort(key=lambda t: (t["date"], t["time"]))
             notify(f"Nové termíny Hokejka a puk ({len(new_terms)})",
                    "\n".join(human(t) for t in new_terms), link(new_terms[0]), "high")
+    return current
 
-    STATE_FILE.write_text(json.dumps(
-        {"terms": dict(sorted(current.items()))},
-        ensure_ascii=False, indent=2) + "\n")
+
+def main() -> int:
+    if not channel_configured():
+        scan_only = scan()
+        print(f"Nájdených termínov '{NAME_FILTER}': {len(scan_only)}")
+        print("Nie je nastavený žiadny kanál (NTFY_TOPIC / Telegram) – stav neukladám.")
+        return 0
+
+    state = load_state()
+    try:
+        state["terms"] = dict(sorted(check(state).items()))
+    except Exception as e:  # noqa: BLE001
+        layout = isinstance(e, LayoutChanged)
+        msg = (f"Web sa asi zmenil, program mu nerozumie: {e}" if layout else f"Chyba: {e}")
+        print("CHYBA – " + msg, file=sys.stderr)
+        if state.get("alerted"):
+            return 2 if layout else 1  # už ohlásené – stav nemeníme, aby nevznikali commity
+        state["failures"] = state.get("failures", 0) + 1
+        # zmena webu sa hlási hneď, sieťové chyby až keď pretrvávajú
+        if not state.get("alerted") and (layout or state["failures"] >= FAIL_ALERT_AFTER):
+            try:
+                notify("⚠️ Sledovanie Hokejka a puk nefunguje",
+                       msg + "\nKým to neopravíš, nové termíny sa nehlásia.",
+                       "https://github.com/dzubansky/hokejka-watch/actions", "high")
+                state["alerted"] = True
+            except Exception as ne:  # noqa: BLE001
+                print(f"Nepodarilo sa poslať upozornenie o chybe: {ne}", file=sys.stderr)
+        save_state(state)
+        return 2 if layout else 1
+
+    if state.get("alerted"):
+        notify("✅ Sledovanie Hokejka a puk znova funguje", "Kontroly prebiehajú normálne.")
+    state.pop("failures", None)
+    state.pop("alerted", None)
+    save_state(state)
+    return 0
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:  # noqa: BLE001
-        print(f"CHYBA: {e}", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())

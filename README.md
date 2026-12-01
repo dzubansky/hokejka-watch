@@ -27,5 +27,7 @@ Vytvor bota cez [@BotFather](https://t.me/BotFather), napíš mu správu a prida
 
 - Repozitár odporúčam **verejný** – GitHub Actions sú vtedy bez limitu minút.
   Pri súkromnom repozitári (2 000 min/mesiac) zmeň v `.github/workflows/watch.yml` cron na `*/30 * * * *`.
-- Ak sa web zmení a kontrola zlyhá, GitHub ti pošle e-mail o neúspešnom behu.
+- **Kontrola funkčnosti:** ak program prestane rozumieť webu (zmenia jeho štruktúru), hneď pošle
+  notifikáciu „⚠️ Sledovanie nefunguje“. Pri výpadku webu/siete ju pošle, až keď chyba trvá
+  30 minút (`FAIL_ALERT_AFTER`). Po obnovení príde „✅ znova funguje“. Každé upozornenie len raz.
 - Lokálny test: `python3 watch.py` (bez nastavených secrets len vypíše správy).
