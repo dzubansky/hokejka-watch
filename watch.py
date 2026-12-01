@@ -212,7 +212,18 @@ def check(state: dict) -> dict:
     return current
 
 
+def send_test() -> int:
+    current = scan()
+    lines = [human(t) for t in sorted(current.values(), key=lambda t: (t["date"], t["time"]))]
+    notify("🧪 Test – takto vyzerá upozornenie na uvoľnené miesto",
+           "Toto je len skúška, nič sa neuvoľnilo.\nAktuálne termíny:\n"
+           + ("\n".join(lines) or "žiadne"), EVENT_URL, "urgent")
+    return 0
+
+
 def main() -> int:
+    if os.environ.get("TEST_NOTIFY") == "true":
+        return send_test()
     if not channel_configured():
         scan_only = scan()
         print(f"Nájdených termínov '{NAME_FILTER}': {len(scan_only)}")

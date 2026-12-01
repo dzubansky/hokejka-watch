@@ -31,3 +31,5 @@ Vytvor bota cez [@BotFather](https://t.me/BotFather), napíš mu správu a prida
   notifikáciu „⚠️ Sledovanie nefunguje“. Pri výpadku webu/siete ju pošle, až keď chyba trvá
   30 minút (`FAIL_ALERT_AFTER`). Po obnovení príde „✅ znova funguje“. Každé upozornenie len raz.
 - Lokálny test: `python3 watch.py` (bez nastavených secrets len vypíše správy).
+- **Testovacia notifikácia:** *Actions → Hokejka a puk – sledovanie → Run workflow*, zaškrtni
+  „Len poslať testovaciu notifikáciu“ a spusti.

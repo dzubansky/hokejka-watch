@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"    # každých 5 minút (GitHub to môže o pár minút oneskoriť)
   workflow_dispatch:          # ručné spustenie z karty Actions
+    inputs:
+      test:
+        description: "Len poslať testovaciu notifikáciu"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,6 +29,7 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_NOTIFY: ${{ inputs.test }}
         run: python3 watch.py
 
       - name: Uloženie stavu
