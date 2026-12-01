@@ -3,7 +3,7 @@
 Každých ~10 minút skontroluje [Veolia Arénu Draždiak](https://petrzalkasportuje.sk/events/arena-drazdiak-korculovanie/)
 a pošle push notifikáciu, keď:
 
-- **pribudne nový termín** „Hokejka a puk“ (sleduje aktuálny a 2 ďalšie mesiace),
+- **pribudne nový termín** „Hokejka a puk“ (sleduje najbližších 14 dní, nastaviteľné cez `DAYS_AHEAD`),
 - **uvoľní sa miesto** vo vypredanom termíne (niekto zrušil rezerváciu).
 
 Kontrola beží na GitHub Actions. Zistené termíny sa ukladajú do `state.json`.

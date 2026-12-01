@@ -2,7 +2,7 @@
 """Sleduje termíny "Hokejka a puk" vo Veolia Aréne Draždiak (petrzalkasportuje.sk).
 
 Upozorní, keď:
-  * pribudne nový termín Hokejky a puku,
+  * pribudne nový termín Hokejky a puku (v najbližších DAYS_AHEAD dňoch),
   * vypredaný termín sa uvoľní (niekto zrušil rezerváciu).
 
 Notifikácie: ntfy.sh (NTFY_TOPIC) a/alebo Telegram (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID).
@@ -24,7 +24,7 @@ AJAX = BASE + "/wp-admin/admin-ajax.php"
 EVENT_URL = BASE + "/events/arena-drazdiak-korculovanie/"
 EVENT_ID = os.environ.get("EVENT_ID", "10024")
 NAME_FILTER = os.environ.get("NAME_FILTER", "hokejka")  # case-insensitive
-MONTHS_AHEAD = int(os.environ.get("MONTHS_AHEAD", "2"))  # aktuálny + 2 ďalšie
+DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "14"))  # koľko dní dopredu sledovať
 STATE_FILE = Path(os.environ.get("STATE_FILE", Path(__file__).with_name("state.json")))
 UA = "Mozilla/5.0 (compatible; hokejka-watch/1.0; personal availability notifier)"
 
@@ -91,10 +91,13 @@ def day_terms(year: int, month: int, day: int) -> list[dict]:
 
 def scan() -> dict:
     today = dt.date.today()
+    end = today + dt.timedelta(days=DAYS_AHEAD)
     y, m = today.year, today.month
     found = {}
-    for _ in range(MONTHS_AHEAD + 1):
+    while (y, m) <= (end.year, end.month):
         for d in open_days(y, m):
+            if not today <= dt.date(y, m, d) <= end:
+                continue
             for t in day_terms(y, m, d):
                 if NAME_FILTER.lower() in t["name"].lower():
                     key = f'{t["date"]} {t["time"]} {t["name"]}'
