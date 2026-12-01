@@ -146,11 +146,20 @@ def notify(title: str, message: str, click: str | None = None, priority: str = "
     print(f"--- {'SENT' if sent else 'NOT SENT (no channel configured)'}: {title}\n{message}\n")
 
 
+def channel_configured() -> bool:
+    return bool(os.environ.get("NTFY_TOPIC") or (
+        os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID")))
+
+
 def main():
     current = scan()
     print(f"Nájdených termínov '{NAME_FILTER}': {len(current)}")
     for t in sorted(current.values(), key=lambda t: (t["date"], t["time"])):
         print("  ", human(t))
+
+    if not channel_configured():
+        print("Nie je nastavený žiadny kanál (NTFY_TOPIC / Telegram) – stav neukladám.")
+        return
 
     first_run = not STATE_FILE.exists()
     old = {} if first_run else json.loads(STATE_FILE.read_text()).get("terms", {})
