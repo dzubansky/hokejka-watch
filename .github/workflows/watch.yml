@@ -2,7 +2,7 @@ name: Hokejka a puk – sledovanie
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # každých 10 minút (GitHub to môže o pár minút oneskoriť)
+    - cron: "*/5 * * * *"    # každých 5 minút (GitHub to môže o pár minút oneskoriť)
   workflow_dispatch:          # ručné spustenie z karty Actions
 
 permissions:

@@ -1,6 +1,6 @@
 # Hokejka a puk – sledovanie termínov
 
-Každých ~10 minút skontroluje [Veolia Arénu Draždiak](https://petrzalkasportuje.sk/events/arena-drazdiak-korculovanie/)
+Každých ~5 minút skontroluje [Veolia Arénu Draždiak](https://petrzalkasportuje.sk/events/arena-drazdiak-korculovanie/)
 a pošle push notifikáciu, keď:
 
 - **pribudne nový termín** „Hokejka a puk“ (sleduje najbližších 14 dní, nastaviteľné cez `DAYS_AHEAD`),
