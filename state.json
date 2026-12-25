@@ -4,8 +4,8 @@
       "date": "2026-12-26",
       "time": "11:45–12:45",
       "name": "Hokejka a puk - max 20 ľudí",
-      "sold_out": false,
-      "term_id": "10024020032"
+      "sold_out": true,
+      "term_id": null
     },
     "2026-12-27 17:30–18:30 Hokejka a puk - max 20 ľudí": {
       "date": "2026-12-27",
