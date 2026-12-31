@@ -13,6 +13,34 @@
       "name": "Hokejka a puk - max 20 ľudí",
       "sold_out": true,
       "term_id": null
+    },
+    "2027-01-05 19:15–20:15 Hokejka a puk - max 20 ľudí": {
+      "date": "2027-01-05",
+      "time": "19:15–20:15",
+      "name": "Hokejka a puk - max 20 ľudí",
+      "sold_out": false,
+      "term_id": "10024056940"
+    },
+    "2027-01-08 19:15–20:15 Hokejka a puk - max 20 ľudí": {
+      "date": "2027-01-08",
+      "time": "19:15–20:15",
+      "name": "Hokejka a puk - max 20 ľudí",
+      "sold_out": false,
+      "term_id": "10024307003"
+    },
+    "2027-01-09 15:45–16:45 Hokejka a puk - max 20 ľudí": {
+      "date": "2027-01-09",
+      "time": "15:45–16:45",
+      "name": "Hokejka a puk - max 20 ľudí",
+      "sold_out": false,
+      "term_id": "10024816801"
+    },
+    "2027-01-10 17:30–18:30 Hokejka a puk - max 20 ľudí": {
+      "date": "2027-01-10",
+      "time": "17:30–18:30",
+      "name": "Hokejka a puk - max 20 ľudí",
+      "sold_out": false,
+      "term_id": "10024205357"
     }
   }
 }
