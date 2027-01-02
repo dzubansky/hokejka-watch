@@ -25,8 +25,8 @@
       "date": "2027-01-08",
       "time": "19:15–20:15",
       "name": "Hokejka a puk - max 20 ľudí",
-      "sold_out": false,
-      "term_id": "10024307003"
+      "sold_out": true,
+      "term_id": null
     },
     "2027-01-09 15:45–16:45 Hokejka a puk - max 20 ľudí": {
       "date": "2027-01-09",
